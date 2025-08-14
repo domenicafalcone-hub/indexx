@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Cannabicardex Game</title>
+<style>
+  body { margin:0; overflow:hidden; font-family:sans-serif; }
+  canvas { display:block; margin:0 auto; touch-action: none; }
+  #info { position:absolute; top:10px; left:10px; font-size:20px; color:red; z-index:10; }
+</style>
+</head>
+<body>
+<div id="info">Cuori: 3</div>
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let hearts = 3;
+const info = document.getElementById('info');
+
+// Immagini
+const bgImg = new Image();
+bgImg.src = "sfondo.png";
+
+const heartImg = new Image();
+heartImg.src = "cuore.png";
+
+const cannabisImg = new Image();
+cannabisImg.src = "cannabis.png";
+
+// Messaggi ironici
+const messages = [
+  "Attenzione: battito accelerato in corso!",
+  "Cuore sotto stress, ma con stile!",
+  "Hai incontrato la cannabis… e lei ti saluta!",
+  "Problemi cardiaci imminenti… forse…",
+  "Wow, che esperienza intensa!"
+];
+
+let currentMessage = "";
+let messageTimer = 0;
+
+function showMessage(msg) {
+    currentMessage = msg;
+    messageTimer = 60; // frame che resta visibile
+}
+
+function drawMessage() {
+    if(messageTimer > 0) {
+        ctx.font = "18px sans-serif";
+        ctx.fillStyle = "red";
+        ctx.textAlign = "center";
+        ctx.fillText(currentMessage, canvas.width/2, 50);
+        messageTimer--;
+    }
+}
+
+// Giocatore
+const player = { x:180, y:500, width:40, height:40 };
+
+// Ostacoli
+let obstacles = [];
+function addObstacle() {
+    const x = Math.random() * (canvas.width - 40);
+    obstacles.push({ x: x, y: -40, width:40, height:40 });
+}
+
+// Disegna tutto
+function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(heartImg, player.x, player.y, player.width, player.height);
+    obstacles.forEach(o => ctx.drawImage(cannabisImg, o.x, o.y, o.width, o.height));
+    drawMessage();
+}
+
+// Aggiorna posizioni e collisioni
+function update() {
+    obstacles.forEach(o => o.y += 4);
+    obstacles.forEach((o,i) => {
+        if(o.y + o.height > player.y && o.y < player.y + player.height &&
+           o.x + o.width > player.x && o.x < player.x + player.width) {
+            obstacles.splice(i,1);
+            hearts--;
+            info.textContent = "Cuori: " + hearts;
+
+            // Messaggio ironico
+            const randomMsg = messages[Math.floor(Math.random()*messages.length)];
+            showMessage(randomMsg);
+
+            if(hearts <=0) {
+                alert("Game Over! Il cuore non ce l'ha fatta...");
+                hearts = 3;
+                info.textContent = "Cuori: " + hearts;
+                obstacles = [];
+            }
+        }
+    });
+}
+
+// Controlli tastiera
+document.addEventListener('keydown', e => {
+    if(e.key === "ArrowLeft") player.x -= 20;
+    if(e.key === "ArrowRight") player.x += 20;
+    if(player.x < 0) player.x = 0;
+    if(player.x > canvas.width - player.width) player.x = canvas.width - player.width;
+});
+
+// Controlli touch
+canvas.addEventListener('touchstart', function(e) {
+    const touchX = e.touches[0].clientX - canvas.getBoundingClientRect().left;
+    if(touchX < canvas.width/2) {
+        player.x -= 20;
+    } else {
+        player.x += 20;
+    }
+    if(player.x < 0) player.x = 0;
+    if(player.x > canvas.width - player.width) player.x = canvas.width - player.width;
+});
+
+// Ciclo di gioco
+function gameLoop() {
+    draw();
+    update();
+    requestAnimationFrame(gameLoop);
+}
+
+setInterval(addObstacle, 1000);
+gameLoop();
+</script>
+</body>
+</html>
